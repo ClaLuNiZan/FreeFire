@@ -1,0 +1,346 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h> 
+
+// --- 1. Definição da Struct e Constantes ---
+
+// Struct para representar um componente da torre (Requisito 1)
+typedef struct {
+    char nome[30];
+    char tipo[20];
+    int prioridade; // De 1 (mais baixa) a 10 (mais alta)
+} Componente;
+
+// Constante para a capacidade máxima de componentes
+#define MAX_COMPONENTES 20
+// Nome do componente-chave para a busca binária
+#define CHAVE_ATIVACAO "Chip Central"
+
+// --- Variáveis Globais de Desempenho ---
+// Contadores de comparações
+long long comparacoesOrdenacao = 0;
+long long comparacoesBusca = 0;
+
+// Variável para armazenar o tempo de execução
+double tempoExecucaoMs = 0.0;
+
+// --- Funções Auxiliares ---
+
+/**
+ * @brief Limpa o buffer de entrada. Essencial após scanf() e antes de fgets().
+ */
+void limparBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+
+/**
+ * @brief Troca dois componentes de posição.
+ */
+void trocarComponentes(Componente* a, Componente* b) {
+    Componente temp = *a;
+    *a = *b;
+    *b = temp;
+}
+
+/**
+ * @brief Exibe o vetor de componentes de forma formatada. (Requisito 6)
+ */
+void mostrarComponentes(const Componente componentes[], int tamanho) {
+    printf("\n--- 📋 LISTA DE COMPONENTES (Total: %d) ---\n", tamanho);
+    if (tamanho == 0) {
+        printf("Nenhum componente cadastrado.\n");
+        return;
+    }
+    printf("| %-4s | %-28s | %-18s | %-10s |\n", "ID", "NOME", "TIPO", "PRIORIDADE");
+    printf("------------------------------------------------------------------\n");
+    for (int i = 0; i < tamanho; i++) {
+        printf("| %-4d | %-28s | %-18s | %-10d |\n",
+               i + 1, componentes[i].nome, componentes[i].tipo, componentes[i].prioridade);
+    }
+    printf("------------------------------------------------------------------\n");
+}
+
+/**
+ * @brief Exibe o feedback de desempenho (Requisito 5)
+ */
+void mostrarFeedback(const char* algoritmo) {
+    printf("\n>>> 📊 FEEDBACK DE DESEMPENHO (%s) <<<\n", algoritmo);
+    printf("Comparações Realizadas: %lld\n", comparacoesOrdenacao);
+    printf("Tempo de Execução (ms): %.2f\n", tempoExecucaoMs);
+    printf("---------------------------------------------------\n");
+}
+
+// --- 2. Algoritmos de Ordenação (Requisito 3) ---
+
+/**
+ * @brief Bubble Sort: Ordena por Nome (string). Complexidade O(N^2).
+ */
+void bubbleSortNome(Componente componentes[], int n) {
+    comparacoesOrdenacao = 0; // Zera o contador
+    clock_t inicio = clock(); // Inicia a contagem de tempo
+
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+            comparacoesOrdenacao++; // Conta cada comparação
+            if (strcmp(componentes[j].nome, componentes[j + 1].nome) > 0) {
+                trocarComponentes(&componentes[j], &componentes[j + 1]);
+            }
+        }
+    }
+    
+    clock_t fim = clock(); // Finaliza a contagem
+    tempoExecucaoMs = ((double)(fim - inicio) / CLOCKS_PER_SEC) * 1000.0;
+    
+    printf("\n✅ Ordenação por NOME (Bubble Sort) concluída!\n");
+    mostrarFeedback("Bubble Sort (Nome)");
+}
+
+/**
+ * @brief Insertion Sort: Ordena por Tipo (string). Complexidade O(N^2).
+ */
+void insertionSortTipo(Componente componentes[], int n) {
+    comparacoesOrdenacao = 0; // Zera o contador
+    clock_t inicio = clock(); // Inicia a contagem de tempo
+
+    for (int i = 1; i < n; i++) {
+        Componente chave = componentes[i];
+        int j = i - 1;
+
+        // Move os elementos do array[0..i-1] que são maiores que a chave
+        // para uma posição à frente de sua posição atual.
+        while (j >= 0) {
+            comparacoesOrdenacao++; // Conta cada comparação no laço while
+            if (strcmp(componentes[j].tipo, chave.tipo) > 0) {
+                componentes[j + 1] = componentes[j];
+                j = j - 1;
+            } else {
+                break; // Parar se estiver na posição correta
+            }
+        }
+        componentes[j + 1] = chave;
+    }
+
+    clock_t fim = clock(); // Finaliza a contagem
+    tempoExecucaoMs = ((double)(fim - inicio) / CLOCKS_PER_SEC) * 1000.0;
+    
+    printf("\n✅ Ordenação por TIPO (Insertion Sort) concluída!\n");
+    mostrarFeedback("Insertion Sort (Tipo)");
+}
+
+/**
+ * @brief Selection Sort: Ordena por Prioridade (int). Complexidade O(N^2).
+ */
+void selectionSortPrioridade(Componente componentes[], int n) {
+    comparacoesOrdenacao = 0; // Zera o contador
+    clock_t inicio = clock(); // Inicia a contagem de tempo
+
+    for (int i = 0; i < n - 1; i++) {
+        int indiceMinimo = i;
+        for (int j = i + 1; j < n; j++) {
+            comparacoesOrdenacao++; // Conta cada comparação
+            // Busca o componente com a MAIOR prioridade (ordem decrescente)
+            if (componentes[j].prioridade > componentes[indiceMinimo].prioridade) {
+                indiceMinimo = j;
+            }
+        }
+        // Troca o elemento atual com o elemento de maior prioridade encontrado
+        if (indiceMinimo != i) {
+            trocarComponentes(&componentes[indiceMinimo], &componentes[i]);
+        }
+    }
+    
+    clock_t fim = clock(); // Finaliza a contagem
+    tempoExecucaoMs = ((double)(fim - inicio) / CLOCKS_PER_SEC) * 1000.0;
+    
+    printf("\n✅ Ordenação por PRIORIDADE (Selection Sort) concluída!\n");
+    mostrarFeedback("Selection Sort (Prioridade)");
+}
+
+// --- 3. Busca Otimizada (Requisito 4) ---
+
+/**
+ * @brief Busca Binária: Localiza um componente por nome (Complexidade O(log N)).
+ */
+void buscaBinariaPorNome(const Componente componentes[], int n, const char nomeChave[]) {
+    // A busca binária SÓ deve ser usada se o vetor estiver ordenado por NOME!
+    printf("\n--- 🔍 BUSCA BINÁRIA POR COMPONENTE CHAVE (%s) ---\n", nomeChave);
+
+    // Zera o contador de comparações da busca
+    comparacoesBusca = 0; 
+    
+    int inicio = 0;
+    int fim = n - 1;
+    int encontrado = 0;
+    
+    clock_t inicioTempo = clock();
+
+    while (inicio <= fim) {
+        int meio = inicio + (fim - inicio) / 2;
+        int resultadoComparacao = strcmp(componentes[meio].nome, nomeChave);
+        
+        comparacoesBusca++; // Conta a comparação no ponto médio
+
+        if (resultadoComparacao == 0) {
+            // Item encontrado
+            printf("\n🚀 COMPONENTE CHAVE LOCALIZADO! %s\n", CHAVE_ATIVACAO);
+            printf("Prioridade: %d | Tipo: %s\n", componentes[meio].prioridade, componentes[meio].tipo);
+            encontrado = 1;
+            break;
+        }
+        
+        if (resultadoComparacao < 0) {
+            // Item está na metade superior
+            inicio = meio + 1;
+        } else {
+            // Item está na metade inferior
+            fim = meio - 1;
+        }
+    }
+    
+    clock_t fimTempo = clock();
+    double tempoBuscaMs = ((double)(fimTempo - inicioTempo) / CLOCKS_PER_SEC) * 1000.0;
+
+    if (!encontrado) {
+        printf("\n❌ ERRO: Componente chave '%s' não encontrado.\n", nomeChave);
+    }
+
+    printf("\n>>> 📊 FEEDBACK DE BUSCA BINÁRIA <<<\n");
+    printf("Comparações na Busca: %lld\n", comparacoesBusca);
+    printf("Tempo de Execução (ms): %.6f\n", tempoBuscaMs);
+    printf("--------------------------------------\n");
+}
+
+
+// --- 4. Entrada e Menu Principal ---
+
+/**
+ * @brief Permite o cadastro inicial dos componentes (Requisito 2).
+ */
+int cadastrarComponentes(Componente componentes[]) {
+    int total = 0;
+    char resposta;
+
+    printf("\n--- 📝 CADASTRO DOS COMPONENTES DA TORRE (Max: %d) ---\n", MAX_COMPONENTES);
+
+    do {
+        if (total >= MAX_COMPONENTES) {
+            printf("⚠️ ATENÇÃO: Limite de %d componentes atingido.\n", MAX_COMPONENTES);
+            break;
+        }
+
+        Componente novo;
+        printf("\nComponente #%d:\n", total + 1);
+
+        // 1. Nome
+        printf("Nome (ex: Cabo Principal): ");
+        limparBuffer();
+        if (fgets(novo.nome, sizeof(novo.nome), stdin)) {
+            novo.nome[strcspn(novo.nome, "\n")] = 0;
+        }
+        
+        // 2. Tipo
+        printf("Tipo (ex: Controle, Suporte, Propulsao): ");
+        if (fgets(novo.tipo, sizeof(novo.tipo), stdin)) {
+            novo.tipo[strcspn(novo.tipo, "\n")] = 0;
+        }
+
+        // 3. Prioridade
+        printf("Prioridade (1 = Baixa a 10 = Alta): ");
+        if (scanf("%d", &novo.prioridade) != 1 || novo.prioridade < 1 || novo.prioridade > 10) {
+            printf("❌ ERRO: Prioridade inválida. Componente não salvo.\n");
+            continue;
+        }
+        
+        componentes[total++] = novo;
+        printf("Deseja cadastrar outro? (s/n): ");
+        limparBuffer();
+        scanf(" %c", &resposta);
+
+    } while (resposta == 's' || resposta == 'S');
+    
+    return total;
+}
+
+/**
+ * @brief Menu principal de ordenação e busca.
+ */
+void menuPrincipal(Componente componentes[], int* total) {
+    int opcao;
+    int ordenadoPorNome = 0; // Flag para controlar se a busca binária é válida
+
+    if (*total == 0) {
+        printf("\n⚠️ ATENÇÃO: Nenhum componente cadastrado. Por favor, cadastre primeiro.\n");
+        *total = cadastrarComponentes(componentes);
+        if (*total == 0) return;
+    }
+
+    do {
+        printf("\n\n--- 🧭 ESTRATÉGIA DE MONTAGEM (Componentes: %d) ---\n", *total);
+        printf("1. 🥇 Ordenar por PRIORIDADE (Selection Sort - Montagem crítica)\n");
+        printf("2. 🏷️  Ordenar por TIPO (Insertion Sort - Organização por Categoria)\n");
+        printf("3. 🔠 Ordenar por NOME (Bubble Sort - Busca Rápida)\n");
+        printf("4. 🚀 BUSCA BINÁRIA pelo CHIP CENTRAL (%s)\n", ordenadoPorNome ? "PRONTA" : "REQUER ORDENAÇÃO POR NOME!");
+        printf("5. 📋 Mostrar Estado Atual dos Componentes\n");
+        printf("0. 🚪 Sair do Programa\n");
+        printf("Escolha sua estratégia: ");
+
+        if (scanf("%d", &opcao) != 1) {
+            printf("\n❌ ERRO: Opção inválida. Digite um número.\n");
+            limparBuffer();
+            continue;
+        }
+
+        switch (opcao) {
+            case 1:
+                selectionSortPrioridade(componentes, *total);
+                ordenadoPorNome = 0;
+                mostrarComponentes(componentes, *total);
+                break;
+            case 2:
+                insertionSortTipo(componentes, *total);
+                ordenadoPorNome = 0;
+                mostrarComponentes(componentes, *total);
+                break;
+            case 3:
+                bubbleSortNome(componentes, *total);
+                ordenadoPorNome = 1; // Marca que o vetor está ordenado por nome
+                mostrarComponentes(componentes, *total);
+                break;
+            case 4:
+                if (!ordenadoPorNome) {
+                    printf("\n⚠️ AVISO: A Busca Binária requer que os componentes estejam ordenados por NOME. Fazendo a ordenação agora...\n");
+                    bubbleSortNome(componentes, *total);
+                    ordenadoPorNome = 1;
+                }
+                buscaBinariaPorNome(componentes, *total, CHAVE_ATIVACAO);
+                break;
+            case 5:
+                mostrarComponentes(componentes, *total);
+                break;
+            case 0:
+                printf("\n👋 Missão encerrada. Análise de desempenho concluída!\n");
+                break;
+            default:
+                printf("\n⚠️ ATENÇÃO: Opção inválida. Tente novamente.\n");
+        }
+
+    } while (opcao != 0);
+}
+
+int main() {
+    Componente componentes[MAX_COMPONENTES];
+    int totalComponentes = 0;
+
+    printf("==================================================\n");
+    printf("🗼 MÓDULO DE MONTAGEM DA TORRE DE RESGATE\n");
+    printf("==================================================\n");
+    printf("Priorize, ordene e encontre o componente chave para a fuga!\n");
+
+    totalComponentes = cadastrarComponentes(componentes);
+    
+    menuPrincipal(componentes, &totalComponentes);
+
+    return 0;
+}
